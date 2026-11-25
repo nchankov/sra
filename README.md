@@ -56,7 +56,7 @@ Make sure you have the following packages installed on your server:
 ```
 apt install curl
 apt install bc
-apt install awk
+apt install mawk
 ```
 
 
