@@ -17,8 +17,20 @@ fi
 SUBJECT="${1}"
 MESSAGE="${2:-$SUBJECT}"
 
-# Loop through all channels in the channels directory
-for file in $DIR/channels/*
+# Loop through all channels in the channels directory.
+# Each channel runs, also when an earlier channel failed. A channel without a .env file exits 0.
+# The exit code is 1 when one or more channels failed, so that the caller can keep its data and
+# try again. Before this change, the script always exited 0.
+status=0
+for channel in "$DIR"/channels/*
 do
-    $file/send.sh "$SUBJECT" "$MESSAGE"
+    if [ ! -x "$channel/send.sh" ]; then
+        continue
+    fi
+    if ! "$channel/send.sh" "$SUBJECT" "$MESSAGE"; then
+        echo "send.sh: the channel $(basename "$channel") failed" >&2
+        status=1
+    fi
 done
+
+exit $status

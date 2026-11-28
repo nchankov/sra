@@ -4,17 +4,17 @@
 DIR=$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )
 
 # Check if .env file exists
-if [ ! -f $DIR/.env ]; then
+if [ ! -f "$DIR/.env" ]; then
      exit
 fi
 
 # Import the .env file if it exists
 set -a
-source $DIR/.env
+source "$DIR/.env"
 set +a
 
 # Don't send if the $TOKEN is not set
-if [ -z $TOKEN ];then
+if [ -z "$TOKEN" ];then
      exit
 fi
 
@@ -30,14 +30,26 @@ DEFAULTVALUE=""
 TITLE="${1:-$DEFAULTVALUE}"
 BODY="${2:-$DEFAULTVALUE}"
 
-BODY=${BODY//$'\n'/"\n"}
+# Escape a text for a JSON string: backslash, double quote, line break, carriage return, tab.
+# Then remove the other control characters, which JSON does not allow in a string.
+json_escape() {
+    local s="$1"
+    s=${s//\\/\\\\}
+    s=${s//\"/\\\"}
+    s=${s//$'\n'/\\n}
+    s=${s//$'\r'/\\r}
+    s=${s//$'\t'/\\t}
+    printf '%s' "$s" | tr -d '\000-\037'
+}
 
-curl -s --header "Access-Token: $TOKEN" \
+TITLE=$(json_escape "$TITLE")
+BODY=$(json_escape "$BODY")
+
+# --fail gives a non-zero exit code when pushbullet refuses the request (for example, a bad token).
+# -sS hides the progress bar but shows the error on stderr.
+curl -sS --fail --header "Access-Token: $TOKEN" \
      --header 'Content-Type: application/json' \
-     --data-binary "{\
-          \"title\":\"$TITLE\",\
-          \"body\":\"$BODY\",\
-          \"type\":\"note\"\
-     }" \
+     --data-binary "{\"title\":\"$TITLE\",\"body\":\"$BODY\",\"type\":\"note\"}" \
      --request POST \
-     https://api.pushbullet.com/v2/pushes > /dev/null 2>&1
+     --output /dev/null \
+     https://api.pushbullet.com/v2/pushes

@@ -30,6 +30,8 @@ executed once a plugin has something to report.
 
 1. send.sh - this script will be executed by the plugin when it has something to report. The script should accept one or 
 two parameters which is the message to be sent.
+2. Exit code - the channel must exit with 0 when it sent the message (or when it is not configured), and with a
+non-zero code when the send failed. The main `send.sh` runs all channels and exits with 1 when one or more failed.
 
 N.B. Make sure the script is executable, otherwise the channel will not work properly.
 
